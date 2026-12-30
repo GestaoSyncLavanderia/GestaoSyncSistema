@@ -29,6 +29,7 @@ export async function reconcileDay(day?: string): Promise<ReconcileResult> {
   const target = day ?? addDays(dashboardToday(timezoneHours), -1);
 
   const laundries = await db.laundry.findMany({
+    where: { inactiveSince: null }, // unidades desativadas não são conferidas
     select: { id: true, name: true, organizationId: true },
     orderBy: { name: "asc" },
   });

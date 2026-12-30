@@ -40,6 +40,7 @@ function DashboardHeader() {
   const [clockTime, setClockTime] = useState("");
   const [fatMensal, setFatMensal] = useState(0);
   const [fatAnual,  setFatAnual]  = useState(0);
+  const [inativas, setInativas] = useState<{ name: string; since: string }[]>([]);
 
   useEffect(() => {
     function fetchData() {
@@ -54,6 +55,10 @@ function DashboardHeader() {
           prevSyncRef.current = newId;
           setLastSync(d.lastSync ?? null);
         })
+        .catch(() => {});
+      fetch("/api/unidades-desativadas", { cache: "no-store" })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => { if (d) setInativas(d.units ?? []); })
         .catch(() => {});
       const { today, monthStart, yearStart } = brazilToday();
       Promise.all([
@@ -237,6 +242,20 @@ function DashboardHeader() {
         <OdometerCounter value={fatMensal} label="Faturamento Mensal" compact fullWidth rateKey="rede" />
         <OdometerCounter value={fatAnual}  label="Faturamento Anual"  compact fullWidth rateKey="anual" />
       </div>
+
+      {inativas.length > 0 && (
+        <div className="mx-4 mt-2 rounded-lg border border-amber-200 bg-amber-50 px-4 py-2 text-xs leading-relaxed text-amber-900">
+          <b>
+            {inativas.length === 1
+              ? "Unidade desativada por não ser mais encontrada no SisLav, mas segue aguardando confirmação do cliente"
+              : "Unidades desativadas por não serem mais encontradas no SisLav, mas seguem aguardando confirmação do cliente"}
+            :
+          </b>{" "}
+          {inativas.map((u) => u.name).join(", ")}. O histórico até{" "}
+          {new Date(inativas.map((u) => u.since).sort()[0]).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", timeZone: "America/Sao_Paulo" })}{" "}
+          foi mantido nos totais; {inativas.length === 1 ? "ela não é mais sincronizada nem conferida" : "elas não são mais sincronizadas nem conferidas"} pelo batimento.
+        </div>
+      )}
     </>
   );
 }

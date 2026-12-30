@@ -41,7 +41,10 @@ export async function syncAll(): Promise<{
   errors.push(...(await syncDashboard()));
   timing.syncDashboard = Date.now() - t1;
 
-  const laundries = await db.laundry.findMany({ select: { id: true, organizationId: true, name: true } });
+  const laundries = await db.laundry.findMany({
+    where: { inactiveSince: null }, // unidades desativadas não são sincronizadas
+    select: { id: true, organizationId: true, name: true },
+  });
 
   // Sem nenhum sync de vendas registrado (primeira execução, ou depois de /api/sync/reset),
   // todas as unidades refazem a carga completa.
@@ -158,6 +161,12 @@ export async function syncLaundries() {
           createdAt: new Date(l.createdAt),
         },
       });
+    });
+    // Unidade desativada que a franquia voltou a listar volta a ser sincronizada. Se o acesso não
+    // tiver voltado de verdade, os erros reaparecem no sync e no batimento.
+    await db.laundry.updateMany({
+      where: { id: { in: data.map((l: any) => l.id) }, inactiveSince: { not: null } },
+      data: { inactiveSince: null, inactiveReason: null },
     });
     await db.syncLog.create({ data: { entity: "laundries", status: "success" } });
   } catch (err: any) {

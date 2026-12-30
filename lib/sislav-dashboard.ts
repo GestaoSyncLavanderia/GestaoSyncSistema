@@ -285,7 +285,10 @@ export async function syncDashboard(): Promise<string[]> {
 
     const toDay = dashboardToday(timezoneHours);
     const fromDay = addDays(toDay, -((wide ? WIDE_DAYS : RECENT_DAYS) - 1));
-    const allLaundries = await db.laundry.findMany({ select: { id: true, organizationId: true, name: true } });
+    const allLaundries = await db.laundry.findMany({
+      where: { inactiveSince: null }, // unidades desativadas não são lidas
+      select: { id: true, organizationId: true, name: true },
+    });
 
     // Unidade fechada (já tem histórico, mas nenhuma receita nos últimos 60 dias e nenhuma venda
     // na última semana) não é relida: o SisLav demora a responder por elas, estoura o tempo

@@ -25,6 +25,11 @@ model Laundry {
   balanceSaleInVendas     Boolean @default(false)
   balanceSaleInFaturamento Boolean @default(false)
   syncNote                String?
+  // Unidade desativada: o SisLav deixou de devolver dados dela (por exemplo, saiu da rede). Não é
+  // sincronizada nem conferida pelo batimento; o histórico continua nos totais. Volta a ser
+  // ativada sozinha quando a API da franquia voltar a listá-la.
+  inactiveSince           DateTime?
+  inactiveReason          String?
   createdAt      DateTime
   syncedAt       DateTime @default(now())
 
